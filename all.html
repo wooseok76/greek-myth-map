@@ -18864,27 +18864,27 @@ const X=new Float32Array(P.length),Y=new Float32Array(P.length),D=[];
  g.map((l,f)=>[f,l]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length).forEach(([f,l])=>{const R=14*Math.sqrt(l.length)+20;let x=0,y=0;
   for(let k=0;;k++){const a=k*.35,r=k*2.2;x=Math.cos(a)*r*1.25;y=Math.sin(a)*r*.85;if(D.every(d=>Math.hypot(d.x-x,d.y-y)>d.R+R+26))break}
   D.push({f,x,y,R,n:l.length});l.forEach((i,k)=>{const r=14*Math.sqrt(k),a=k*2.39996;X[i]=x+Math.cos(a)*r;Y[i]=y+Math.sin(a)*r})})}
-const cv=$('map'),cx=cv.getContext('2d');let z=1,ox=0,oy=0,hov=-1,fit=true;
+const cv=$('map'),cx=cv.getContext('2d');let z=1,ox=0,oy=0,hov=-1,fit=true,NB=[],lm=null;
 function reset(){const W=cv.clientWidth,H=cv.clientHeight,a=Math.min(...D.map(d=>d.x-d.R)),b=Math.max(...D.map(d=>d.x+d.R)),c=Math.min(...D.map(d=>d.y-d.R))-24,d=Math.max(...D.map(q=>q.y+q.R));z=Math.min((W-20)/(b-a),(H-44)/(d-c));ox=W/2-(a+b)/2*z;oy=(H-24)/2-(c+d)/2*z}
 function map(){const W=cv.clientWidth,H=cv.clientHeight,q=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*q)||cv.height!==Math.round(H*q)){cv.width=Math.round(W*q);cv.height=Math.round(H*q)}if(fit)reset();$('note').textContent='점 하나가 한 인물, 원 하나가 갈래예요. 점을 누르면 이어진 선이 나와요. 끌어서 옮기고 휠이나 두 손가락으로 확대하세요.';const NH=H-$('note').offsetHeight;
  const fs=getComputedStyle(document.body).fontFamily,sx=i=>X[i]*z+ox,sy=i=>Y[i]*z+oy;cx.setTransform(q,0,0,q,0,0);cx.clearRect(0,0,W,H);
  D.forEach(d=>{cx.beginPath();cx.arc(d.x*z+ox,d.y*z+oy,d.R*z,0,7);cx.fillStyle=d.f===P[sel][4]?'#E8EFEB':'#F6F6F3';cx.fill()});
  const near=new Set([sel]);adj[sel].forEach(k=>{const e=E[k],c=catOf(e[0]);if(!on[c])return;const o=other(e,sel);near.add(o);cx.beginPath();cx.moveTo(sx(sel),sy(sel));cx.lineTo(sx(o),sy(o));cx.strokeStyle=HEX[c];cx.globalAlpha=(c===1?.35:.75)*(adj[sel].length>90?.4:1);cx.lineWidth=c===1?1:1.8;cx.setLineDash(c===3?[6,4]:[]);cx.stroke()});cx.globalAlpha=1;cx.setLineDash([]);
  for(let i=0;i<P.length;i++){const x=sx(i),y=sy(i);if(x<-9||y<-9||x>W+9||y>H+9)continue;cx.beginPath();cx.arc(x,y,Math.max(1.4,Math.min(6,1.8+Math.sqrt(deg[i])*.42)*Math.min(1.7,Math.max(.75,z))),0,7);cx.fillStyle=i===sel?'#00462A':near.has(i)?'#1A1A1A':'#A9A9A9';cx.fill()}
- const box=[[W-62,6,W,172]],put=(t,x,y,f,c,force)=>{cx.font=f;const w=cx.measureText(t).width,h=parseInt(f.match(/(\d+)px/)[1]),b=[x-w/2-2,y-h,x+w/2+2,y+3];if(!force&&(b[0]<0||b[2]>W||b[1]<0||b[3]>NH||box.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])))return;box.push(b);cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#fff';cx.strokeText(t,x,y);cx.fillStyle=c;cx.fillText(t,x,y)};cx.textAlign='center';
- const nm=i=>P[i][0].replace(/\(.*/,'');put(nm(sel),sx(sel),sy(sel)-9,'700 16px '+fs,'#00462A',1);if(hov>=0&&hov!==sel)put(nm(hov)+' '+P[hov][1],sx(hov),sy(hov)-9,'700 15px '+fs,'#1A1A1A',1);
+ NB=[];const box=[[W-62,6,W,172]],put=(t,x,y,f,c,force,i)=>{cx.font=f;const w=cx.measureText(t).width,h=parseInt(f.match(/(\d+)px/)[1]),b=[x-w/2-2,y-h,x+w/2+2,y+3];if(!force&&(b[0]<0||b[2]>W||b[1]<0||b[3]>NH||box.some(a=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])))return;box.push(b);if(i>=0)NB.push([b,i]);cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#fff';cx.strokeText(t,x,y);cx.fillStyle=c;cx.fillText(t,x,y)};cx.textAlign='center';
+ const nm=i=>P[i][0].replace(/\(.*/,'');put(nm(sel),sx(sel),sy(sel)-9,'700 16px '+fs,'#00462A',1,sel);if(hov>=0&&hov!==sel)put(nm(hov)+' '+P[hov][1],sx(hov),sy(hov)-9,'700 15px '+fs,'#1A1A1A',1,hov);
  D.forEach(d=>{const t=F[d.f].replace(/\(.*/,'')+' '+d.n,x=d.x*z+ox;cx.font='700 14px '+fs;const w=cx.measureText(t).width/2+4;put(t,x>-d.R*z&&x<W+d.R*z?Math.max(w,Math.min(W-w,x)):x,(d.y-d.R)*z+oy-3,'700 14px '+fs,'#00462A')});
  const ord=map.o??=P.map((_,i)=>i).sort((a,b)=>deg[b]-deg[a]),lim=z<.7?60:z<1.3?220:z<2.4?900:P.length;let c=0;
- for(const i of ord){if(c++>lim&&!near.has(i))continue;const x=sx(i),y=sy(i);if(x>0&&y>0&&x<W&&y<NH)put(nm(i),x,y-8,'13px '+fs,near.has(i)?'#1A1A1A':'#5F6368')}}
-const zoom=(k,x,y)=>{fit=false;const n=Math.max(.15,Math.min(6,z*k));ox=x-(x-ox)*n/z;oy=y-(y-oy)*n/z;z=n;map()};
-const at=(x,y)=>{let b=-1,m=16**2;for(let i=0;i<P.length;i++){const d=(X[i]*z+ox-x)**2+(Y[i]*z+oy-y)**2;if(d<m){m=d;b=i}}return b};
+ for(const i of ord){if(c++>lim&&!near.has(i))continue;const x=sx(i),y=sy(i);if(x>0&&y>0&&x<W&&y<NH)put(nm(i),x,y-8,'13px '+fs,near.has(i)?'#1A1A1A':'#5F6368',0,i)}}
+const zoom=(k,x,y)=>{fit=false;const n=Math.max(.15,Math.min(6,z*k));ox=x-(x-ox)*n/z;oy=y-(y-oy)*n/z;z=n;map();cur()};
+const at=(x,y)=>{let b=-1,m=16**2;for(let i=0;i<P.length;i++){const d=(X[i]*z+ox-x)**2+(Y[i]*z+oy-y)**2;if(d<m){m=d;b=i}}if(b<0)for(const[q,i]of NB)if(x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3])return i;return b},cur=()=>{if(lm)cv.style.cursor=at(...lm)<0?'grab':'pointer'};
 const pt=new Map();let moved=0;const loc=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),...loc(e))},{passive:false});
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,loc(e));if(pt.size===1)moved=0});
-cv.addEventListener('pointermove',e=>{const n=loc(e),o=pt.get(e.pointerId);if(!o){const h=at(...n);if(h!==hov){hov=h;cv.style.cursor=h<0?'grab':'pointer';map()}return}
+cv.addEventListener('pointermove',e=>{const n=loc(e),o=pt.get(e.pointerId);if(!o){lm=n;const h=at(...n);if(h!==hov){hov=h;map()}cur();return}
  if(pt.size===2){const [a,b]=[...pt.values()],d0=Math.hypot(a[0]-b[0],a[1]-b[1]);pt.set(e.pointerId,n);const [c,d]=[...pt.values()];moved=99;zoom(Math.hypot(c[0]-d[0],c[1]-d[1])/(d0||1),(c[0]+d[0])/2,(c[1]+d[1])/2)}else{moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);pt.set(e.pointerId,n);if(moved>4){fit=false;ox+=n[0]-o[0];oy+=n[1]-o[1];map()}}});
 cv.addEventListener('pointerup',e=>{if(pt.size===1&&moved<=4){const i=at(...loc(e));if(i>=0)pick(i)}pt.delete(e.pointerId)});cv.addEventListener('pointercancel',e=>pt.delete(e.pointerId));
-cv.addEventListener('pointerleave',()=>{if(hov>=0){hov=-1;map()}});
+cv.addEventListener('pointerleave',()=>{lm=null;if(hov>=0){hov=-1;map()}});
 $('zi').onclick=()=>zoom(1.4,cv.clientWidth/2,cv.clientHeight/2);$('zo').onclick=()=>zoom(1/1.4,cv.clientWidth/2,cv.clientHeight/2);$('zr').onclick=()=>{fit=true;map()};
 // ---------- 두 사람 잇기
 let A=has('Icarus'),B=has('Achilles');
