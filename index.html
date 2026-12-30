@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(-
 button,input{font:inherit;color:inherit}
 button,select,summary,option{cursor:pointer}
 :focus-visible{outline:2px solid #FFE9A8;outline-offset:2px}
-#sky{position:fixed;inset:0;touch-action:none;cursor:grab}
+#sky{position:fixed;inset:0;touch-action:none;cursor:default}
 #sky.drag{cursor:grabbing}#sky.hit{cursor:pointer}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 header{position:fixed;z-index:3;left:0;right:0;top:0;padding:14px 20px 12px;background:#0B1026;border-bottom:1px solid var(--line)}
@@ -58,9 +58,9 @@ details p{margin:10px 0 0;font-size:14px;line-height:1.9}details b{color:var(--i
 body.open #src{display:none}
 #tip{position:fixed;pointer-events:none;background:#141B3D;border:1px solid var(--line);border-radius:4px;padding:8px 12px;max-width:290px;font-size:13px;z-index:6}
 #tip[hidden]{display:none}#tip b{font-size:15px;display:block}#tip div{color:var(--ink2)}
-@media(hover:hover){.chip:hover,.ctl button:hover,select:hover,#x:hover{background:#1D2650;border-color:#FFE9A8}#x:hover{border-radius:4px}.r:hover{background:#1D2650}.r:hover button,details button:hover,#src a:hover,.note a:hover{color:#FFE9A8;text-decoration-color:currentColor}}
-.chip[aria-pressed=true]{background:#F3F1E7;border-color:#F3F1E7;color:#0B1026}.chip[aria-pressed=true] span{color:#3A4270}
-.chip:active,.ctl button:active,#x:active{background:#4A589E;color:#fff}
+@media(hover:hover){.chip:hover,.ctl button:hover,select:hover,#x:hover{background:#3B4888;border-color:#FFE9A8;color:#fff}.chip:hover span{color:#fff}#x:hover{border-radius:4px}.r:hover{background:#1D2650}.r:hover button,details button:hover,#src a:hover,.note a:hover{color:#FFE9A8;text-decoration-color:currentColor}}
+.chip[aria-pressed=true]{background:#F3F1E7;border-color:#F3F1E7;color:#0B1026}.chip[aria-pressed=true] span{color:#3A4270}@media(hover:hover){.chip[aria-pressed=true]:hover{background:#FFE9A8;border-color:#fff}}
+.chip:active,.ctl button:active,#x:active,.chip[aria-pressed=true]:active{background:#6474C4;color:#fff}
 @media(max-width:760px){header{padding:12px 12px 6px}h1{font-size:18px}#sum{display:none}.find{width:100%;margin:0}.chips{flex-wrap:nowrap;overflow-x:auto;margin:6px -12px 0;padding:4px 12px 6px;scrollbar-width:none}.chip{height:40px;flex:none}select{height:40px;flex:none;width:150px}
 #panel{left:0;right:0;top:auto;bottom:0;width:auto;height:46vh;border-width:1px 0 0;padding-bottom:32px}.ctl{left:12px;bottom:12px}body.open .ctl{bottom:calc(46vh + 10px)}#src{left:12px;right:12px;bottom:62px;text-align:left}}
 </style></head><body>
@@ -180,13 +180,16 @@ function inB(L,x,y){for(const[q,i]of L)if(x>=q[0]-2&&x<=q[2]+2&&y>=q[1]-2&&y<=q[
 let last=null;const cur=()=>{if(last&&!pt.size)sky.classList.toggle('hit',near(...last,12)>=0||inB(stB,...last)>=0)};
 function nearL(x,y){let b=null,m=8;for(const l of (quiet()?base:litL)){if(!ok(l.c))continue;for(let i=1;i<l.p.length;i++){const p=l.p[i-1],q=l.p[i],ax=p[0]*z+ox,ay=p[1]*z+oy,vx=(q[0]-p[0])*z,vy=(q[1]-p[1])*z,t=Math.max(0,Math.min(1,((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy||1))),d=Math.hypot(ax+vx*t-x,ay+vy*t-y);if(d<m){m=d;b=l}}}return b}
 const pt=new Map;let mvd=0,pd=0;
-sky.addEventListener('pointerdown',e=>{sky.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)mvd=0;pd=0;anim=null});
-sky.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(!p){if(e.pointerType!='touch')tip(e);return}
+sky.addEventListener('pointerdown',e=>{if(e.button>0)return;sky.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)mvd=0;pd=0;anim=null});
+// 마우스를 뗀 신호를 놓쳐도 하늘이 마우스를 계속 붙잡지 않게 한다
+const drop=()=>{for(const i of pt.keys())if(sky.hasPointerCapture(i))sky.releasePointerCapture(i);pt.clear();pd=0;sky.classList.remove('drag')};
+addEventListener('blur',drop);
+sky.addEventListener('pointermove',e=>{if(e.pointerType=='mouse'&&!(e.buttons&1)&&pt.size)drop();const p=pt.get(e.pointerId);if(!p){if(e.pointerType!='touch')tip(e);return}
  const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;mvd+=Math.abs(dx)+Math.abs(dy);
  if(pt.size==2){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom(d/pd,(a[0]+b[0])/2,(a[1]+b[1])/2);pd=d}
  else if(mvd>5){sky.classList.add('drag');$('#tip').hidden=true;ox+=dx;oy+=dy;dirty=true}});
 const up=e=>{if(!pt.delete(e.pointerId))return;sky.classList.remove('drag');pd=0;if(e.type=='pointerup'&&mvd<=5&&!pt.size){const i=near(e.clientX,e.clientY,e.pointerType=='touch'?20:12);const k=inB(stB,e.clientX,e.clientY);if(i>=0)pick(i,small()||sel>=0||z<.8);else if(k>=0){$('#tip').hidden=true;tale(k)}else if(sel>=0)close()}};
-sky.addEventListener('pointerup',up);sky.addEventListener('pointercancel',up);
+sky.addEventListener('pointerup',up);sky.addEventListener('pointercancel',up);sky.addEventListener('lostpointercapture',up);
 sky.addEventListener('pointerleave',()=>{last=null;$('#tip').hidden=true;if(hover>=0){hover=-1;dirty=true}});
 sky.addEventListener('wheel',e=>{e.preventDefault();$('#tip').hidden=true;zoom(Math.exp(-e.deltaY*.0014),e.clientX,e.clientY)},{passive:false});
 function tip(e){last=[e.clientX,e.clientY];const i=near(...last,12),k=inB(stB,...last),T=$('#tip');if(i!=hover){hover=i;dirty=true}let h='';if(i>=0){const n=node[i];h=`<b>${esc(n.name)}</b><div>${esc(n.info)}</div>`}else if(k>=0)h=`<b>${esc(D.S[k])}</b><div>누르면 이 이야기만 보여요</div>`;else{const l=nearL(e.clientX,e.clientY);if(l)h=l.es.map(q=>`<b style="font-size:13px">${esc(say(q))}</b>${q[3]||q[4]&2?`<div>${esc([q[3],q[4]&2?'원하지 않은 만남으로 전해짐':''].filter(Boolean).join(' · '))}</div>`:''}`).join('')}
